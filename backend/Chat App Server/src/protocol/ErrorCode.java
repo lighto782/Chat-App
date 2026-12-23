@@ -1,0 +1,12 @@
+package protocol;
+
+public enum ErrorCode {
+    INVALID_MESSAGE,
+    NOT_AUTHENTICATED,
+    INVALID_USERNAME,
+    USERNAME_TAKEN,
+    USER_OFFLINE,
+    DELIVERY_FAILED,
+    UNSUPPORTED_TYPE,
+    MISSING_FIELDS
+}

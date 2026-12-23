@@ -10,8 +10,8 @@ public class ConnectionManager {
         return clients.putIfAbsent(username, client) == null;
     }
 
-    boolean removeClient(String username, ClientHandler client){
-        return clients.remove(username,client);
+    void removeClient(String username, ClientHandler client){
+        clients.remove(username, client);
     }
 
     ClientHandler getClient(String username){

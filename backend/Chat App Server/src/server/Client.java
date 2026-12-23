@@ -3,7 +3,6 @@ import java.net.*;
 import protocol.Message;
 import protocol.MessageFramer;
 import protocol.MessageParser;
-import protocol.MessageType;
 
 void main() throws IOException {
     Scanner stdIn = new Scanner(System.in);
@@ -19,9 +18,7 @@ void main() throws IOException {
 
     System.out.println("Logging in...");
     
-    MessageFramer.sendFrame(outputStream, MessageParser.toJson(
-            new Message(MessageType.LOGIN, username, null, null, null)
-    ));
+    MessageFramer.sendFrame(outputStream, MessageParser.toJson(Message.login(username)));
 
     Message response = MessageParser.fromJson(MessageFramer.readFrame(inputStream));
     
@@ -54,7 +51,7 @@ void main() throws IOException {
                 if (message == null || message.getType() == null) continue;
 
                 switch (message.getType()) {
-                    case USER_LIST -> System.out.println(Arrays.toString(message.getUsers()));
+                    case USER_LIST -> System.out.println(Arrays.toString(message.getUserList()));
                     case NEW_MESSAGE ->
                         System.out.println(message.getSender() + "> " + message.getContent());
                     case ERROR ->
@@ -82,9 +79,7 @@ void main() throws IOException {
 
             if (message.equals("/users")) {
                 try {
-                    MessageFramer.sendFrame(outputStream, MessageParser.toJson(
-                            new Message(MessageType.GET_USERS, null, null, null, null)
-                    ));
+                    MessageFramer.sendFrame(outputStream, MessageParser.toJson(Message.getUsers()));
                 } catch (IOException e) {
                     System.out.println("Failed to get online user list");
                 }
@@ -101,9 +96,7 @@ void main() throws IOException {
                     System.out.println("Usage: /msg <user> <message>");
                 } else {
                     try {
-                        MessageFramer.sendFrame(outputStream, MessageParser.toJson(
-                                new Message(MessageType.SEND_MESSAGE, username, parts[1], parts[2], null)
-                        ));
+                        MessageFramer.sendFrame(outputStream, MessageParser.toJson(Message.sendMessage(parts[1], parts[2])));
                     } catch (IOException e) {
                         System.out.println("Failed to send message");
                     }
