@@ -3,25 +3,60 @@ import java.net.*;
 import protocol.Message;
 import protocol.MessageFramer;
 import protocol.MessageParser;
+import protocol.MessageType;
+
 
 void main() throws IOException {
-    Scanner stdIn = new Scanner(System.in);
-    System.out.print("Please Enter your username: ");
-    String username = stdIn.nextLine();
-
     Socket server = new Socket("localhost", 5000);
-    
-    System.out.println("Connected to chat server!");
-
     DataOutputStream outputStream = new DataOutputStream(server.getOutputStream());
     DataInputStream inputStream = new DataInputStream(server.getInputStream());
 
-    System.out.println("Logging in...");
-    
-    MessageFramer.sendFrame(outputStream, MessageParser.toJson(Message.login(username)));
+    System.out.println("Connected to chat server!");
 
-    Message response = MessageParser.fromJson(MessageFramer.readFrame(inputStream));
-    
+    Scanner stdIn = new Scanner(System.in);
+    System.out.print("1. Login\n2. Register\n> ");
+    int choice = Integer.parseInt(stdIn.nextLine());
+
+    System.out.print("Please enter your username: ");
+    String username = stdIn.nextLine();
+    System.out.print("Please enter your password: ");
+    String password = stdIn.nextLine();
+
+    Message response;
+
+    if (choice == 2) {
+        System.out.println("Registering...");
+        MessageFramer.sendFrame(outputStream, MessageParser.toJson(Message.register(username, password)));
+        Message respRegs = MessageParser.fromJson(MessageFramer.readFrame(inputStream));
+
+        if (respRegs == null || respRegs.getType() == null) {
+            System.out.println("Login Failed");
+            server.close();
+            return;
+        }
+        switch (respRegs.getType()) {
+            case REGISTER_OK:
+                System.out.println("Registered successfully!");
+                break;
+            case REGISTER_ERROR:
+                System.out.println("Register unsuccessful, reason: " + respRegs.getContent());
+                server.close();
+                return;
+            default:
+                System.out.println("Unknown response, shutting down");
+                server.close();
+                return;
+        }
+    } else if (choice != 1) {
+        System.out.println("Bad input");
+        server.close();
+        return;
+    }
+
+    System.out.println("Logging in...");
+    MessageFramer.sendFrame(outputStream, MessageParser.toJson(Message.login(username, password)));
+    response = MessageParser.fromJson(MessageFramer.readFrame(inputStream));
+
     if (response == null || response.getType() == null) {
         System.out.println("Login Failed");
         server.close();
@@ -57,7 +92,7 @@ void main() throws IOException {
                     case ERROR ->
                         System.out.println("[Server Error] " + message.getContent());
                 }
-                System.out.print(">");
+                System.out.print("> ");
             } catch (IOException e) {
                 System.out.println("Connection closed.");
                 try {

@@ -11,6 +11,7 @@ public class ClientHandler implements Runnable {
     private final MessageRouter messageRouter;
 
     private String username;
+    private Integer user_id;
 
     private final DataInputStream input;
     private final DataOutputStream output;
@@ -38,6 +39,14 @@ public class ClientHandler implements Runnable {
 
     public void setUsername(String username) {
         this.username = username;
+    }
+
+    public Integer getUser_id() {
+        return user_id;
+    }
+
+    public void setUser_id(Integer user_id) {
+        this.user_id = user_id;
     }
 
     @Override

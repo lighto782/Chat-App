@@ -1,6 +1,9 @@
 package protocol;
 
 public enum MessageType {
+    REGISTER,
+    REGISTER_OK,
+    REGISTER_ERROR,
     LOGIN,
     LOGIN_OK,
     LOGIN_ERROR,

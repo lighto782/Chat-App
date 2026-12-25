@@ -1,21 +1,27 @@
 package server;
 
+import auth.AuthService;
 import protocol.ErrorCode;
 import protocol.Message;
 import protocol.MessageType;
 
 import java.io.IOException;
+import java.sql.SQLException;
 
 public class MessageRouter {
     private final ConnectionManager connectionManager;
+    private final AuthService authService;
 
-    public MessageRouter(ConnectionManager connectionManager) {
+    public MessageRouter(ConnectionManager connectionManager, AuthService authService) {
         this.connectionManager = connectionManager;
+        this.authService = authService;
     }
 
     public void route(ClientHandler client, Message message) throws IOException {
         if (!client.isAuthenticated()) {
-            if (message.getType() == MessageType.LOGIN){
+            if (message.getType() == MessageType.REGISTER) {
+                handleRegister(client, message);
+            } else if (message.getType() == MessageType.LOGIN){
                 handleLogin(client, message);
             } else { client.sendMessage(Message.error(ErrorCode.NOT_AUTHENTICATED, "Please log in first"));}
         } else {
@@ -45,15 +51,41 @@ public class MessageRouter {
         }
     }
 
-    private void handleLogin(ClientHandler client, Message message) throws IOException {
-        if (message.getSender() == null || message.getSender().isBlank()) {
-            client.sendMessage(Message.loginError(ErrorCode.INVALID_USERNAME, "Invalid username"));
-        } else if (!connectionManager.addClient(client, message.getSender())) {
-            client.sendMessage(Message.loginError(ErrorCode.USERNAME_TAKEN, "Username Already Taken"));
+    private void handleRegister(ClientHandler client, Message message) throws IOException {
+        if (message.getSender() == null || message.getSender().isBlank() || message.getPassword() == null || message.getPassword().isBlank()) {
+            client.sendMessage(Message.registerError(ErrorCode.INVALID_CREDENTIALS, "Username or password were not provided"));
         } else {
-            client.setUsername(message.getSender());
-            client.sendMessage(Message.loginOk());
-            System.out.println(client.getUsername() + " Logged in");
+            try {
+                if(!authService.registerUser(message.getSender(), message.getPassword())){
+                    client.sendMessage(Message.registerError(ErrorCode.USERNAME_TAKEN, "Username already taken"));
+                } else {
+                    client.sendMessage(Message.registerOk());
+                    System.out.println(client.getUsername() + " Registered");
+                }
+            } catch (SQLException e) {
+                client.sendMessage(Message.error(ErrorCode.SERVER_ERROR, "Server error, try again an a bit"));
+                System.err.println("DB error: " + e.getMessage());
+            }
+        }
+    }
+
+    private void handleLogin(ClientHandler client, Message message) throws IOException {
+        if (message.getSender() == null || message.getSender().isBlank() || message.getPassword() == null || message.getPassword().isBlank()) {
+            client.sendMessage(Message.loginError(ErrorCode.INVALID_CREDENTIALS, "Invalid username or password"));
+        } else {
+            try {
+                Integer user_id = authService.logInUser(message.getSender(), message.getPassword());
+                if (user_id == null) {
+                    client.sendMessage(Message.loginError(ErrorCode.INVALID_CREDENTIALS, "Invalid Username or password"));
+                } else if (!connectionManager.addClient(client, message.getSender())){
+                    client.sendMessage(Message.loginError(ErrorCode.ALREADY_LOGGED_IN, "User Already logged in"));
+                } else {
+                    client.setUsername(message.getSender());
+                    client.setUser_id(user_id);
+                    client.sendMessage(Message.loginOk());
+                    System.out.println(client.getUsername() + " Logged in");                }
+            } catch (SQLException e) {
+                client.sendMessage(Message.error(ErrorCode.SERVER_ERROR, "Server error, try again an a bit"));            }
         }
     }
 }

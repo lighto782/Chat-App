@@ -1,5 +1,7 @@
 package server;
 
+import auth.AuthService;
+
 import java.io.IOException;
 import java.net.*;
 import java.util.concurrent.ExecutorService;
@@ -12,10 +14,11 @@ public class MainServer {
         System.out.println("Server Started");
 
         ConnectionManager connectionManager = new ConnectionManager();
+        AuthService authService = new AuthService();
 
         ExecutorService pool = Executors.newVirtualThreadPerTaskExecutor();
 
-        MessageRouter messageRouter = new MessageRouter(connectionManager);
+        MessageRouter messageRouter = new MessageRouter(connectionManager, authService);
 
         while (true) {
             try {
